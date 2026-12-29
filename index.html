@@ -1,73 +1,41 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ツッコミマン</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * { box-sizing: border-box; }
 body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #101014;
-  color: white;
+  margin: 0; padding: 24px;
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
+  display: grid; place-items: center;
+  background: #101014; color: white;
+  font-family: system-ui, sans-serif;
 }
-main {
-  width: 100%;
-  max-width: 420px;
-  text-align: center;
-}
-.logo {
-  font-size: 48px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  margin-bottom: 8px;
-}
-.sub {
-  color: #aaa;
-  margin-bottom: 42px;
-}
-.panel {
-  background: #202027;
-  border-radius: 18px;
-  padding: 24px;
-}
-h2 { margin-top: 0; }
+main { width: 100%; max-width: 420px; text-align: center; }
+.logo { font-size: 44px; font-weight: 900; }
+.sub { color: #aaa; margin: 8px 0 32px; }
+.panel { background: #202027; padding: 24px; border-radius: 18px; }
 input {
-  width: 100%;
-  padding: 15px;
-  margin: 9px 0;
-  border: 1px solid #555;
-  border-radius: 10px;
-  background: #121217;
-  color: white;
-  font-size: 16px;
+  width: 100%; padding: 15px; margin: 8px 0;
+  border: 1px solid #555; border-radius: 10px;
+  background: #121217; color: white; font-size: 16px;
 }
 button {
-  width: 100%;
-  padding: 16px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: #ffcc33;
-  color: #171717;
-  font-size: 17px;
-  font-weight: bold;
+  width: 100%; padding: 15px; margin-top: 10px;
+  border: 0; border-radius: 10px;
+  background: #ffcc33; color: #171717;
+  font-size: 17px; font-weight: bold;
 }
-.join {
-  background: #444450;
-  color: white;
-}
-.note {
-  color: #999;
-  font-size: 12px;
-  margin-top: 24px;
-}
+.join { background: #444450; color: white; }
+button:disabled { opacity: .5; }
+#message { margin-top: 18px; color: #ffcc33; overflow-wrap: anywhere; }
+#result { display: none; margin-top: 20px; padding: 18px; background: #30303a; border-radius: 12px; }
+#code { font-size: 32px; font-weight: 900; letter-spacing: 5px; }
+.note { color: #999; font-size: 12px; margin-top: 24px; }
 </style>
 </head>
 <body>
@@ -77,17 +45,116 @@ button {
 
   <div class="panel">
     <h2>ゲームスタート</h2>
-    <input id="nickname" placeholder="あなたのニックネーム">
-    <button onclick="alert('次の工程でルーム作成機能を実装します！')">
-      ルームを作成する
-    </button>
+    <input id="nickname" maxlength="12" placeholder="あなたのニックネーム">
+
+    <button id="createBtn" onclick="createRoom()">ルームを作成する</button>
+
     <hr style="border-color:#444;margin:24px 0">
-    <input id="roomCode" placeholder="ルームコードを入力">
-    <button class="join" onclick="alert('次の工程でルーム参加機能を実装します！')">
-      ルームに参加する
-    </button>
+
+    <input id="roomCode" maxlength="6" placeholder="ルームコードを入力">
+    <button class="join" id="joinBtn" onclick="joinRoom()">ルームに参加する</button>
+
+    <div id="message"></div>
+    <div id="result">
+      <div>ルームコード</div>
+      <div id="code"></div>
+      <p id="resultText"></p>
+      <button class="join" onclick="copyCode()">コードをコピー</button>
+    </div>
   </div>
   <div class="note">ONLINE PARTY GAME / 2〜8 PLAYERS</div>
 </main>
+
+<script>
+const SUPABASE_URL = "https://fmewyjksqgeeuszaaepp.supabase.co";
+const SUPABASE_KEY = "ここにsb_publishableキーを貼り付け";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+function showMessage(text) {
+  document.getElementById("message").textContent = text;
+}
+
+async function getSession() {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) return session;
+
+  const { data, error } = await db.auth.signInAnonymously();
+  if (error) throw error;
+  return data.session;
+}
+
+async function createRoom() {
+  await runAction("create");
+}
+
+async function joinRoom() {
+  await runAction("join");
+}
+
+async function runAction(mode) {
+  const nickname = document.getElementById("nickname").value.trim();
+  const roomCode = document.getElementById("roomCode").value.trim().toUpperCase();
+  const button = document.getElementById(mode === "create" ? "createBtn" : "joinBtn");
+
+  if (!nickname) {
+    showMessage("ニックネームを入力してください。");
+    return;
+  }
+  if (mode === "join" && !roomCode) {
+    showMessage("ルームコードを入力してください。");
+    return;
+  }
+
+  button.disabled = true;
+  showMessage("接続しています...");
+  document.getElementById("result").style.display = "none";
+
+  try {
+    await getSession();
+
+    let result;
+    if (mode === "create") {
+      result = await db.rpc("create_room", {
+        p_nickname: nickname
+      });
+    } else {
+      result = await db.rpc("join_room", {
+        p_room_code: roomCode,
+        p_nickname: nickname
+      });
+    }
+
+    if (result.error) throw result.error;
+
+    const room = result.data;
+    document.getElementById("code").textContent = room.room_code;
+    document.getElementById("resultText").textContent =
+      mode === "create"
+      ? "ルームを作成しました！友達にコードを教えてください。"
+      : "ルームに参加しました！";
+    document.getElementById("result").style.display = "block";
+    showMessage("");
+  } catch (error) {
+    console.error(error);
+    showMessage("エラー：" + (error.message || "接続に失敗しました"));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copyCode() {
+  const code = document.getElementById("code").textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    showMessage("ルームコードをコピーしました！");
+  } catch {
+    showMessage("コードを長押ししてコピーしてください：" + code);
+  }
+}
+</script>
 </body>
 </html>
