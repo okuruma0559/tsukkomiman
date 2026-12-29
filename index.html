@@ -68,6 +68,15 @@ button:disabled { opacity: .5; }
   <h2>第<span id="roundNumber">1</span>ラウンド</h2>
   <p style="color:#ffcc33;">今回のお題</p>
   <h3 id="questionText"></h3>
+  <div id="answerPanel" style="display:none;margin-top:20px;">
+  <textarea id="answerText"
+    maxlength="500"
+    placeholder="あなたのツッコミを入力してください"
+    style="width:100%;height:110px;padding:14px;border-radius:10px;background:#121217;color:white;font-size:16px;">
+  </textarea>
+  <button id="answerBtn" onclick="submitAnswer()">回答する！</button>
+  <p id="answerStatus" style="color:#ffcc33;"></p>
+</div>
 </div>
       <button class="join" onclick="copyCode()">コードをコピー</button>
     </div>
@@ -203,14 +212,34 @@ async function loadRoomState(roomCode) {
   const gamePanel = document.getElementById("gamePanel");
 
   if (data.status === "playing") {
-    gamePanel.style.display = "block";
-    document.getElementById("roundNumber").textContent =
-      data.current_round;
-    document.getElementById("questionText").textContent =
-      data.question_text || "お題を読み込んでいます...";
+  gamePanel.style.display = "block";
+  document.getElementById("roundNumber").textContent =
+    data.current_round;
+  document.getElementById("questionText").textContent =
+    data.question_text || "お題を読み込んでいます...";
+
+  const answerPanel = document.getElementById("answerPanel");
+  const answerBtn = document.getElementById("answerBtn");
+  const answerStatus = document.getElementById("answerStatus");
+
+  if (data.phase === "answering") {
+    answerPanel.style.display = "block";
+
+    if (data.has_answer) {
+      answerBtn.disabled = true;
+      answerStatus.textContent =
+        `回答済み！（${data.answer_count}/${data.player_count}人）`;
+    } else {
+      answerBtn.disabled = false;
+      answerStatus.textContent =
+        `回答待ち（${data.answer_count}/${data.player_count}人）`;
+    }
   } else {
-    gamePanel.style.display = "none";
+    answerPanel.style.display = "none";
   }
+} else {
+  gamePanel.style.display = "none";
+}
 }
   async function startGame() {
   const roomCode = document.getElementById("code").textContent;
@@ -231,6 +260,37 @@ async function loadRoomState(roomCode) {
   } catch (error) {
     showMessage("開始できません：" + error.message);
   } finally {
+    button.disabled = false;
+  }
+}
+  async function submitAnswer() {
+  const roomCode = document.getElementById("code").textContent;
+  const answer = document.getElementById("answerText").value.trim();
+  const button = document.getElementById("answerBtn");
+
+  if (!answer) {
+    document.getElementById("answerStatus").textContent =
+      "回答を入力してください。";
+    return;
+  }
+
+  button.disabled = true;
+  document.getElementById("answerStatus").textContent =
+    "送信しています...";
+
+  try {
+    const { error } = await db.rpc("submit_answer", {
+      p_room_code: roomCode,
+      p_answer_text: answer
+    });
+
+    if (error) throw error;
+
+    document.getElementById("answerText").value = "";
+    await loadRoomState(roomCode);
+  } catch (error) {
+    document.getElementById("answerStatus").textContent =
+      "送信できません：" + error.message;
     button.disabled = false;
   }
 }
