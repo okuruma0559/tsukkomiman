@@ -296,10 +296,18 @@ async function loadRoomState(roomCode) {
 const questionText = document.getElementById("questionText");
 const visualArea = document.getElementById("visualQuestion");
 
+
 if (data.question_type === "visual") {
   questionText.textContent = "この図形にツッコんでください！";
   renderVisualQuestion(data.display_data);
 } else {
+  questionText.textContent =
+    "この文章にツッコんでください！\n\n" +
+    (data.question_text || "お題を読み込んでいます...");
+  visualArea.style.display = "none";
+  visualArea.replaceChildren();
+}
+
   questionText.textContent =
     data.question_text || "お題を読み込んでいます...";
   visualArea.style.display = "none";
