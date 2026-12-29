@@ -75,8 +75,22 @@ button:disabled { opacity: .5; }
     style="width:100%;height:110px;padding:14px;border-radius:10px;background:#121217;color:white;font-size:16px;">
   </textarea>
   <button id="answerBtn" onclick="submitAnswer()">回答する！</button>
-  <p id="answerStatus" style="color:#ffcc33;"></p>
+    <p id="answerStatus" style="color:#ffcc33;"></p>
 </div>
+
+<!-- 投票画面 -->
+<div id="votePanel" style="display:none;margin-top:20px;">
+  <h3>一番おもしろい回答に投票！</h3>
+  <p id="voteStatus" style="color:#ffcc33;"></p>
+  <div id="answerChoices"></div>
+</div>
+
+<!-- 結果画面 -->
+<div id="resultPanel" style="display:none;margin-top:20px;">
+  <h3>結果発表！</h3>
+  <div id="resultChoices"></div>
+</div>
+
 </div>
       <button class="join" onclick="copyCode()">コードをコピー</button>
     </div>
@@ -175,14 +189,13 @@ showMessage("");
     button.disabled = false;
   }
 }
+
 async function loadRoomState(roomCode) {
   const { data, error } = await db.rpc("get_room_state", {
     p_room_code: roomCode
   });
 
-  if (error) {
-  throw error;
-}
+  if (error) throw error;
 
   const players = data.players || [];
   const list = document.getElementById("playerList");
@@ -199,7 +212,8 @@ async function loadRoomState(roomCode) {
       (player.is_host ? "👑 " : "👤 ") + player.nickname;
     list.appendChild(item);
   });
-    const { data: isHost, error: hostError } =
+
+  const { data: isHost, error: hostError } =
     await db.rpc("is_room_host", {
       p_room_code: roomCode
     });
@@ -210,20 +224,31 @@ async function loadRoomState(roomCode) {
     isHost && data.status === "waiting" ? "block" : "none";
 
   const gamePanel = document.getElementById("gamePanel");
+  const answerPanel = document.getElementById("answerPanel");
+  const votePanel = document.getElementById("votePanel");
+  const resultPanel = document.getElementById("resultPanel");
 
-  if (data.status === "playing") {
+  if (data.status !== "playing") {
+    gamePanel.style.display = "none";
+    return;
+  }
+
   gamePanel.style.display = "block";
+
   document.getElementById("roundNumber").textContent =
     data.current_round;
   document.getElementById("questionText").textContent =
     data.question_text || "お題を読み込んでいます...";
 
-  const answerPanel = document.getElementById("answerPanel");
-  const answerBtn = document.getElementById("answerBtn");
-  const answerStatus = document.getElementById("answerStatus");
+  answerPanel.style.display = "none";
+  votePanel.style.display = "none";
+  resultPanel.style.display = "none";
 
   if (data.phase === "answering") {
     answerPanel.style.display = "block";
+
+    const answerBtn = document.getElementById("answerBtn");
+    const answerStatus = document.getElementById("answerStatus");
 
     if (data.has_answer) {
       answerBtn.disabled = true;
@@ -234,13 +259,95 @@ async function loadRoomState(roomCode) {
       answerStatus.textContent =
         `回答待ち（${data.answer_count}/${data.player_count}人）`;
     }
-  } else {
-    answerPanel.style.display = "none";
   }
-} else {
-  gamePanel.style.display = "none";
+
+  if (data.phase === "voting") {
+    votePanel.style.display = "block";
+
+    const choices = document.getElementById("answerChoices");
+    const status = document.getElementById("voteStatus");
+
+    choices.replaceChildren();
+
+    const answers = data.answers || [];
+
+    if (data.has_voted) {
+      status.textContent =
+        `投票済み！（${data.vote_count}/${data.player_count}人）`;
+    } else {
+      status.textContent =
+        `投票してください（${data.vote_count}/${data.player_count}人）`;
+    }
+
+    answers.forEach(answer => {
+      if (data.player_count >= 3 && answer.is_mine) return;
+
+      const button = document.createElement("button");
+      button.textContent =
+        `${answer.nickname}：${answer.answer_text}`;
+
+      button.disabled = data.has_voted;
+      button.onclick = () =>
+        castVote(answer.answer_id || answer.id);
+
+      choices.appendChild(button);
+    });
+
+    if (!choices.children.length && !data.has_voted) {
+      status.textContent = "投票できる回答がありません。";
+    }
+  }
+
+  if (data.phase === "result") {
+    resultPanel.style.display = "block";
+
+    const choices = document.getElementById("resultChoices");
+    choices.replaceChildren();
+
+    const answers = data.answers || [];
+
+    answers.forEach(answer => {
+      const item = document.createElement("div");
+      item.style.padding = "12px";
+      item.style.marginTop = "10px";
+      item.style.background = "#202027";
+      item.style.borderRadius = "10px";
+
+      const text = document.createElement("p");
+      text.textContent =
+        `${answer.nickname}：${answer.answer_text}`;
+
+      const votes = document.createElement("strong");
+      votes.style.color = "#ffcc33";
+      votes.textContent = `${answer.votes}票`;
+
+      item.appendChild(text);
+      item.appendChild(votes);
+      choices.appendChild(item);
+    });
+  }
 }
+
+async function castVote(answerId) {
+  const roomCode = document.getElementById("code").textContent;
+  const status = document.getElementById("voteStatus");
+
+  status.textContent = "投票しています...";
+
+  try {
+    const { error } = await db.rpc("cast_vote", {
+      p_room_code: roomCode,
+      p_target_answer_id: answerId
+    });
+
+    if (error) throw error;
+
+    await loadRoomState(roomCode);
+  } catch (error) {
+    status.textContent = "投票できません：" + error.message;
+  }
 }
+
   async function startGame() {
   const roomCode = document.getElementById("code").textContent;
   const button = document.getElementById("startBtn");
