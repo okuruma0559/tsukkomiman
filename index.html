@@ -296,7 +296,7 @@ async function loadRoomState(roomCode) {
 const questionText = document.getElementById("questionText");
 const visualArea = document.getElementById("visualQuestion");
 
-
+console.log("お題データ確認", data.question_type, data.display_data);
 if (data.question_type === "visual") {
   questionText.textContent = "この図形にツッコんでください！";
   renderVisualQuestion(data.display_data);
