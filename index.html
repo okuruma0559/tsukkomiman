@@ -59,6 +59,7 @@ button:disabled { opacity: .5; }
       <div>ルームコード</div>
       <div id="code"></div>
       <p id="resultText"></p>
+      <div id="playerList" style="margin-top:20px;text-align:left;"></div>
       <button class="join" onclick="copyCode()">コードをコピー</button>
     </div>
   </div>
@@ -137,7 +138,18 @@ async function runAction(mode) {
       ? "ルームを作成しました！友達にコードを教えてください。"
       : "ルームに参加しました！";
     document.getElementById("result").style.display = "block";
-    showMessage("");
+
+await loadRoomState(room.room_code);
+
+if (window.roomRefresh) {
+  clearInterval(window.roomRefresh);
+}
+
+window.roomRefresh = setInterval(() => {
+  loadRoomState(room.room_code);
+}, 3000);
+
+showMessage("");
   } catch (error) {
     console.error(error);
     showMessage("エラー：" + (error.message || "接続に失敗しました"));
@@ -145,7 +157,32 @@ async function runAction(mode) {
     button.disabled = false;
   }
 }
+async function loadRoomState(roomCode) {
+  const { data, error } = await db.rpc("get_room_state", {
+    p_room_code: roomCode
+  });
 
+  if (error) {
+    showMessage("参加者情報の取得に失敗：" + error.message);
+    return;
+  }
+
+  const players = data.players || [];
+  const list = document.getElementById("playerList");
+
+  list.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = `参加者（${players.length}/8人）`;
+  list.appendChild(heading);
+
+  players.forEach(player => {
+    const item = document.createElement("p");
+    item.textContent =
+      (player.is_host ? "👑 " : "👤 ") + player.nickname;
+    list.appendChild(item);
+  });
+}
 async function copyCode() {
   const code = document.getElementById("code").textContent;
   try {
