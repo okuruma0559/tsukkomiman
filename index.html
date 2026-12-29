@@ -291,7 +291,19 @@ async function loadRoomState(roomCode) {
     });
 
   if (hostError) throw hostError;
+const questionText = document.getElementById("questionText");
+const visualArea = document.getElementById("visualQuestion");
 
+if (data.question_type === "visual") {
+  questionText.textContent = "この図形にツッコんでください！";
+  renderVisualQuestion(data.display_data);
+} else {
+  questionText.textContent =
+    "この文章にツッコんでください！\n\n" +
+    (data.question_text || "お題を読み込んでいます...");
+  visualArea.style.display = "none";
+  visualArea.replaceChildren();
+}
   
 const questionText = document.getElementById("questionText");
 const visualArea = document.getElementById("visualQuestion");
@@ -329,8 +341,6 @@ if (data.question_type === "visual") {
 
   document.getElementById("roundNumber").textContent =
     data.current_round;
-  document.getElementById("questionText").textContent =
-    data.question_text || "お題を読み込んでいます...";
 
   answerPanel.style.display = "none";
   votePanel.style.display = "none";
