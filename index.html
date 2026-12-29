@@ -99,12 +99,15 @@ button:disabled { opacity: .5; }
     次のラウンドへ
   </button>
 
-  <div id="finalResultMessage"
+
+<div id="finalResultMessage"
     style="display:none;margin-top:20px;">
     <h2 style="color:#ffcc33;">ゲーム終了！</h2>
     <p>全5ラウンドお疲れさまでした！</p>
+    <h3>最終ランキング</h3>
+    <div id="finalRanking"></div>
   </div>
-</div>
+
 
 
 </div>
@@ -348,10 +351,57 @@ async function loadRoomState(roomCode) {
         : "次のラウンドへ";
 
     finalMessage.style.display = isFinished ? "block" : "none";
-
+if (isFinished) await loadFinalScores(roomCode);
     roundMessage.textContent = isFinished
       ? "全ラウンドが終了しました！"
       : `第${data.current_round}ラウンド終了！`;
+  }
+}
+
+async function loadFinalScores(roomCode) {
+  const ranking = document.getElementById("finalRanking");
+  ranking.textContent = "最終得点を集計しています...";
+
+  try {
+    const { data, error } = await db.rpc("get_final_scores", {
+      p_room_code: roomCode
+    });
+
+    if (error) throw error;
+
+    ranking.replaceChildren();
+
+    data.forEach(player => {
+      const item = document.createElement("div");
+      item.style.padding = "12px";
+      item.style.marginTop = "8px";
+      item.style.background = "#202027";
+      item.style.borderRadius = "10px";
+
+      const rank = document.createElement("strong");
+      rank.style.color = "#ffcc33";
+      rank.textContent = `${player.rank}位 `;
+
+      const name = document.createElement("span");
+      name.textContent = player.nickname;
+
+      const score = document.createElement("p");
+      score.textContent = `${player.total_score}点`;
+      score.style.margin = "6px 0 0";
+
+      if (player.rank === 1) {
+        item.style.border = "2px solid #ffcc33";
+      }
+
+      item.appendChild(rank);
+      item.appendChild(name);
+      item.appendChild(score);
+      ranking.appendChild(item);
+    });
+
+  } catch (error) {
+    ranking.textContent =
+      "ランキングを取得できませんでした：" + error.message;
   }
 }
 
