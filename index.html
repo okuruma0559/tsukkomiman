@@ -285,11 +285,7 @@ async function loadRoomState(roomCode) {
     list.appendChild(item);
   });
 
-  const { data: isHost, error: hostError } =
-    await db.rpc("is_room_host", {
-      p_room_code: roomCode
-    });
-if (hostError) throw hostError;
+const isHost = players.some(player => player.is_host === true);
 
 const questionText = document.getElementById("questionText");
 const visualArea = document.getElementById("visualQuestion");
