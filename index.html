@@ -1,1 +1,93 @@
-index.html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ツッコミマン</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #101014;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+main {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+.logo {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+.sub {
+  color: #aaa;
+  margin-bottom: 42px;
+}
+.panel {
+  background: #202027;
+  border-radius: 18px;
+  padding: 24px;
+}
+h2 { margin-top: 0; }
+input {
+  width: 100%;
+  padding: 15px;
+  margin: 9px 0;
+  border: 1px solid #555;
+  border-radius: 10px;
+  background: #121217;
+  color: white;
+  font-size: 16px;
+}
+button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffcc33;
+  color: #171717;
+  font-size: 17px;
+  font-weight: bold;
+}
+.join {
+  background: #444450;
+  color: white;
+}
+.note {
+  color: #999;
+  font-size: 12px;
+  margin-top: 24px;
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">ツッコミマン</div>
+  <div class="sub">一番おもしろいツッコミを決めろ。</div>
+
+  <div class="panel">
+    <h2>ゲームスタート</h2>
+    <input id="nickname" placeholder="あなたのニックネーム">
+    <button onclick="alert('次の工程でルーム作成機能を実装します！')">
+      ルームを作成する
+    </button>
+    <hr style="border-color:#444;margin:24px 0">
+    <input id="roomCode" placeholder="ルームコードを入力">
+    <button class="join" onclick="alert('次の工程でルーム参加機能を実装します！')">
+      ルームに参加する
+    </button>
+  </div>
+  <div class="note">ONLINE PARTY GAME / 2〜8 PLAYERS</div>
+</main>
+</body>
+</html>
