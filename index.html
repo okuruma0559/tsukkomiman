@@ -289,8 +289,8 @@ async function loadRoomState(roomCode) {
     await db.rpc("is_room_host", {
       p_room_code: roomCode
     });
+if (hostError) throw hostError;
 
-  if (hostError) throw hostError;
 const questionText = document.getElementById("questionText");
 const visualArea = document.getElementById("visualQuestion");
 
@@ -304,29 +304,6 @@ if (data.question_type === "visual") {
   visualArea.style.display = "none";
   visualArea.replaceChildren();
 }
-  
-const questionText = document.getElementById("questionText");
-const visualArea = document.getElementById("visualQuestion");
-
-console.log("お題データ確認", data.question_type, data.display_data);
-if (data.question_type === "visual") {
-  questionText.textContent = "この図形にツッコんでください！";
-  renderVisualQuestion(data.display_data);
-} else {
-  questionText.textContent =
-    "この文章にツッコんでください！\n\n" +
-    (data.question_text || "お題を読み込んでいます...");
-  visualArea.style.display = "none";
-  visualArea.replaceChildren();
-}
-
-  questionText.textContent =
-    data.question_text || "お題を読み込んでいます...";
-  visualArea.style.display = "none";
-  visualArea.replaceChildren();
-}
-
-
   const gamePanel = document.getElementById("gamePanel");
   const answerPanel = document.getElementById("answerPanel");
   const votePanel = document.getElementById("votePanel");
