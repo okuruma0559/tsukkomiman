@@ -60,6 +60,15 @@ button:disabled { opacity: .5; }
       <div id="code"></div>
       <p id="resultText"></p>
       <div id="playerList" style="margin-top:20px;text-align:left;"></div>
+      <button id="startBtn" onclick="startGame()" style="display:none;">
+  ゲーム開始！
+</button>
+
+<div id="gamePanel" style="display:none;margin-top:24px;padding:20px;background:#30303a;border-radius:12px;">
+  <h2>第<span id="roundNumber">1</span>ラウンド</h2>
+  <p style="color:#ffcc33;">今回のお題</p>
+  <h3 id="questionText"></h3>
+</div>
       <button class="join" onclick="copyCode()">コードをコピー</button>
     </div>
   </div>
@@ -181,6 +190,49 @@ async function loadRoomState(roomCode) {
       (player.is_host ? "👑 " : "👤 ") + player.nickname;
     list.appendChild(item);
   });
+    const { data: isHost, error: hostError } =
+    await db.rpc("is_room_host", {
+      p_room_code: roomCode
+    });
+
+  if (hostError) throw hostError;
+
+  document.getElementById("startBtn").style.display =
+    isHost && data.status === "waiting" ? "block" : "none";
+
+  const gamePanel = document.getElementById("gamePanel");
+
+  if (data.status === "playing") {
+    gamePanel.style.display = "block";
+    document.getElementById("roundNumber").textContent =
+      data.current_round;
+    document.getElementById("questionText").textContent =
+      data.question_text || "お題を読み込んでいます...";
+  } else {
+    gamePanel.style.display = "none";
+  }
+}
+  async function startGame() {
+  const roomCode = document.getElementById("code").textContent;
+  const button = document.getElementById("startBtn");
+
+  button.disabled = true;
+  showMessage("ゲームを開始しています...");
+
+  try {
+    const { error } = await db.rpc("start_game", {
+      p_room_code: roomCode
+    });
+
+    if (error) throw error;
+
+    await loadRoomState(roomCode);
+    showMessage("ゲーム開始！");
+  } catch (error) {
+    showMessage("開始できません：" + error.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 async function copyCode() {
   const code = document.getElementById("code").textContent;
