@@ -353,8 +353,8 @@ async function loadRoomState(roomCode) {
     finalMessage.style.display = isFinished ? "block" : "none";
 if (isFinished) await loadFinalScores(roomCode);
     roundMessage.textContent = isFinished
-      ? "全ラウンドが終了しました！"
-      : `第${data.current_round}ラウンド終了！`;
+  ? "全ラウンドが終了しました！"
+  : `第${data.current_round}ラウンド終了！（ホスト判定：${JSON.stringify(isHost)}）`;
   }
 }
 
