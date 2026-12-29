@@ -292,8 +292,20 @@ async function loadRoomState(roomCode) {
 
   if (hostError) throw hostError;
 
-  document.getElementById("startBtn").style.display =
-    isHost && data.status === "waiting" ? "block" : "none";
+  
+const questionText = document.getElementById("questionText");
+const visualArea = document.getElementById("visualQuestion");
+
+if (data.question_type === "visual") {
+  questionText.textContent = "この図形にツッコんでください！";
+  renderVisualQuestion(data.display_data);
+} else {
+  questionText.textContent =
+    data.question_text || "お題を読み込んでいます...";
+  visualArea.style.display = "none";
+  visualArea.replaceChildren();
+}
+
 
   const gamePanel = document.getElementById("gamePanel");
   const answerPanel = document.getElementById("answerPanel");
