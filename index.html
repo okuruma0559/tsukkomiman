@@ -85,11 +85,27 @@ button:disabled { opacity: .5; }
   <div id="answerChoices"></div>
 </div>
 
+
 <!-- 結果画面 -->
 <div id="resultPanel" style="display:none;margin-top:20px;">
   <h3>結果発表！</h3>
   <div id="resultChoices"></div>
+
+  <p id="roundResultMessage" style="color:#ffcc33;"></p>
+
+  <button id="nextRoundBtn"
+    onclick="nextRound()"
+    style="display:none;">
+    次のラウンドへ
+  </button>
+
+  <div id="finalResultMessage"
+    style="display:none;margin-top:20px;">
+    <h2 style="color:#ffcc33;">ゲーム終了！</h2>
+    <p>全5ラウンドお疲れさまでした！</p>
+  </div>
 </div>
+
 
 </div>
       <button class="join" onclick="copyCode()">コードをコピー</button>
@@ -190,6 +206,7 @@ showMessage("");
   }
 }
 
+
 async function loadRoomState(roomCode) {
   const { data, error } = await db.rpc("get_room_state", {
     p_room_code: roomCode
@@ -228,7 +245,7 @@ async function loadRoomState(roomCode) {
   const votePanel = document.getElementById("votePanel");
   const resultPanel = document.getElementById("resultPanel");
 
-  if (data.status !== "playing") {
+  if (data.status !== "playing" && data.status !== "finished") {
     gamePanel.style.display = "none";
     return;
   }
@@ -244,7 +261,7 @@ async function loadRoomState(roomCode) {
   votePanel.style.display = "none";
   resultPanel.style.display = "none";
 
-  if (data.phase === "answering") {
+  if (data.phase === "answering" && data.status === "playing") {
     answerPanel.style.display = "block";
 
     const answerBtn = document.getElementById("answerBtn");
@@ -261,7 +278,7 @@ async function loadRoomState(roomCode) {
     }
   }
 
-  if (data.phase === "voting") {
+  if (data.phase === "voting" && data.status === "playing") {
     votePanel.style.display = "block";
 
     const choices = document.getElementById("answerChoices");
@@ -271,13 +288,9 @@ async function loadRoomState(roomCode) {
 
     const answers = data.answers || [];
 
-    if (data.has_voted) {
-      status.textContent =
-        `投票済み！（${data.vote_count}/${data.player_count}人）`;
-    } else {
-      status.textContent =
-        `投票してください（${data.vote_count}/${data.player_count}人）`;
-    }
+    status.textContent = data.has_voted
+      ? `投票済み！（${data.vote_count}/${data.player_count}人）`
+      : `投票してください（${data.vote_count}/${data.player_count}人）`;
 
     answers.forEach(answer => {
       if (data.player_count >= 3 && answer.is_mine) return;
@@ -285,20 +298,15 @@ async function loadRoomState(roomCode) {
       const button = document.createElement("button");
       button.textContent =
         `${answer.nickname}：${answer.answer_text}`;
-
       button.disabled = data.has_voted;
       button.onclick = () =>
         castVote(answer.answer_id || answer.id);
 
       choices.appendChild(button);
     });
-
-    if (!choices.children.length && !data.has_voted) {
-      status.textContent = "投票できる回答がありません。";
-    }
   }
 
-  if (data.phase === "result") {
+  if (data.phase === "result" || data.status === "finished") {
     resultPanel.style.display = "block";
 
     const choices = document.getElementById("resultChoices");
@@ -313,18 +321,37 @@ async function loadRoomState(roomCode) {
       item.style.background = "#202027";
       item.style.borderRadius = "10px";
 
-      const text = document.createElement("p");
-      text.textContent =
+      const answerText = document.createElement("p");
+      answerText.textContent =
         `${answer.nickname}：${answer.answer_text}`;
 
       const votes = document.createElement("strong");
       votes.style.color = "#ffcc33";
       votes.textContent = `${answer.votes}票`;
 
-      item.appendChild(text);
+      item.appendChild(answerText);
       item.appendChild(votes);
       choices.appendChild(item);
     });
+
+    const isFinished = data.status === "finished";
+    const nextButton = document.getElementById("nextRoundBtn");
+    const finalMessage = document.getElementById("finalResultMessage");
+    const roundMessage = document.getElementById("roundResultMessage");
+
+    nextButton.style.display =
+      isHost && !isFinished ? "block" : "none";
+
+    nextButton.textContent =
+      data.current_round >= data.max_rounds
+        ? "ゲームを終了する"
+        : "次のラウンドへ";
+
+    finalMessage.style.display = isFinished ? "block" : "none";
+
+    roundMessage.textContent = isFinished
+      ? "全ラウンドが終了しました！"
+      : `第${data.current_round}ラウンド終了！`;
   }
 }
 
@@ -345,6 +372,29 @@ async function castVote(answerId) {
     await loadRoomState(roomCode);
   } catch (error) {
     status.textContent = "投票できません：" + error.message;
+  }
+}
+
+async function nextRound() {
+  const roomCode = document.getElementById("code").textContent;
+  const button = document.getElementById("nextRoundBtn");
+
+  button.disabled = true;
+  button.textContent = "処理しています...";
+
+  try {
+    const { error } = await db.rpc("next_round", {
+      p_room_code: roomCode
+    });
+
+    if (error) throw error;
+
+    await loadRoomState(roomCode);
+    showMessage("");
+  } catch (error) {
+    showMessage("次へ進めません：" + error.message);
+  } finally {
+    button.disabled = false;
   }
 }
 
