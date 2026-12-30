@@ -576,8 +576,11 @@ if (hostError) throw hostError;
 
     gamePanel.style.display = "none";
 
-    startBtn.style.display =
-      isHost ? "block" : "none";
+    const canStart =
+  isHost === true || isHost === "true";
+
+startBtn.style.display =
+  canStart ? "block" : "none";
 
     waitingStatus.textContent =
       isHost
