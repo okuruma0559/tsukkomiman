@@ -704,7 +704,11 @@ startBtn.style.display =
       ? `投票済み！（${data.vote_count}/${data.player_count}人）`
       : `投票してください（${data.vote_count}/${data.player_count}人）`;
 
-    answers.forEach(answer => {
+    const shuffledAnswers = [...answers].sort(
+  () => Math.random() - 0.5
+);
+
+shuffledAnswers.forEach(answer => {
 
       if (
         data.player_count >= 3 &&
@@ -715,10 +719,12 @@ startBtn.style.display =
 
       const button = document.createElement("button");
 
-      button.textContent =
-        `${answer.nickname}：${answer.answer_text}`;
+button.textContent =
+  data.player_count >= 3
+    ? answer.answer_text
+    : `${answer.nickname}：${answer.answer_text}`;
 
-      button.disabled = data.has_voted;
+button.disabled = data.has_voted;
 
       button.onclick = () =>
         castVote(answer.answer_id || answer.id);
