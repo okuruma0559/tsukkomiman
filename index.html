@@ -538,10 +538,12 @@ async function loadRoomState(roomCode) {
 
 
   // ホスト判定
-  const isHost = players.some(player =>
-    player.is_host === true ||
-    player.is_host === "true"
-  );
+  const { data: isHost, error: hostError } =
+  await db.rpc("is_room_host", {
+    p_room_code: roomCode
+  });
+
+if (hostError) throw hostError;
 
 
   // 各画面の取得
