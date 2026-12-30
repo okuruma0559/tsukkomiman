@@ -492,7 +492,42 @@ function renderVisualQuestion(displayData) {
   });
 
 }
+// 画像のお題表示
+function renderImageQuestion(displayData) {
 
+  const area =
+    document.getElementById("visualQuestion");
+
+  area.replaceChildren();
+
+  if (
+    !displayData ||
+    !displayData.image_url
+  ) {
+    area.style.display = "none";
+    return;
+  }
+
+  area.style.background = "#ffffff";
+  area.style.display = "block";
+
+  const img = document.createElement("img");
+
+  img.src = displayData.image_url;
+  img.alt = displayData.alt || "お題画像";
+
+  img.style.display = "block";
+  img.style.maxWidth = "100%";
+  img.style.maxHeight = "400px";
+  img.style.width = "auto";
+  img.style.height = "auto";
+  img.style.objectFit = "contain";
+  img.style.margin = "0 auto";
+  img.style.borderRadius = "12px";
+
+  area.appendChild(img);
+
+}
 
 // ルーム状態読み込み
 async function loadRoomState(roomCode) {
